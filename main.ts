@@ -2,8 +2,8 @@ import F from'node:fs';
 const I=process.env.MAKEFUN_INPUT_DIR||'/input',O=process.env.MAKEFUN_OUTPUT_DIR||'/output';
 const V='#VALUE!',D='#DIV/0!',N='#N/A',R='#REF!',U='#NUM!',H='#NAME?',C='#CIRC!';
 const er=c=>({e:c}),isE=v=>v&&typeof v=='object'&&v.e!==undefined,fin=x=>isFinite(x)?x:er(U);
-const NT=/^\s*([+-]?\d+(?:\.\d+)?)\s*(%?)\s*$/;
-const toN=v=>{if(typeof v=='number')return v;if(v===null)return 0;if(isE(v))return v;if(typeof v=='boolean')return v?1:0;const m=NT.exec(v);return m?m[2]?+m[1]/100:+m[1]:er(V)};
+const NT=/^\s*([+-]?\d+(\.\d+)?)\s*(%?)\s*$/;
+const toN=v=>{if(typeof v=='number')return v;if(v===null)return 0;if(isE(v))return v;if(typeof v=='boolean')return v?1:0;const m=NT.exec(v);return m?m[3]?+m[1]/100:+m[1]:er(V)};
 const nTx=n=>n===0?'0':''+ +n.toPrecision(15);
 const toT=v=>typeof v=='string'?v:v===null?'':isE(v)?v:typeof v=='boolean'?(v?'TRUE':'FALSE'):nTx(v);
 const toB=v=>{if(typeof v=='boolean')return v;if(isE(v))return v;if(v===null)return false;if(typeof v=='number')return v!==0;return{TRUE:true,FALSE:false}[v.toUpperCase()]??er(V)};
@@ -13,9 +13,9 @@ const ord=(a,b)=>{a=nz(a,b);b=nz(b,a);const x=rk(a),y=rk(b);if(x!==y)return x<y?
 const EP=Date.UTC(1899,11,30);
 const fmt=v=>isE(v)?v.e:typeof v=='boolean'?(v?'TRUE':'FALSE'):typeof v=='string'?JSON.stringify(v):''+v;
 const constOf=s=>s[0]=="'"?s.slice(1):s=='TRUE'?true:s=='FALSE'?false:/^-?\d+(\.\d+)?$/.test(s)?+s:s;
-const TR=/\s*(?:(\d+(?:\.\d+)?)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?)|([A-Za-z_][A-Za-z0-9_.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
+const TR=/\s*(?:(\d+(?:\.\d+)?)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d?\d?(?::\$?[A-Z]\$?[1-9]\d?\d?)?)|([A-Za-z_][\w.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
 const cc=s=>[s.charCodeAt()-64,+s.slice(1)];
-function tok(s){const o=[];let a=0;s=s.trimEnd();while(a<s.length){TR.lastIndex=a;const m=TR.exec(s);if(!m)throw 0;a=TR.lastIndex;const k=m[1]!==undefined?0:m[2]!==undefined?1:m[3]!==undefined?2:m[4]!==undefined?3:4;o.push(['nsrwo'[k],k==0?+m[1]:k==1?m[2].slice(1,-1).replaceAll('""','"'):k==2?m[3].replaceAll('$',''):k==3?m[4].toUpperCase():m[5]])}return o}
+function tok(s){const o=[];let a=0;s=s.trimEnd();while(a<s.length){TR.lastIndex=a;const m=TR.exec(s);if(!m)throw 0;a=TR.lastIndex;const k=m[1]?0:m[2]?1:m[3]?2:m[4]?3:4;o.push(['nsrwo'[k],k==0?+m[1]:k==1?m[2].slice(1,-1).replaceAll('""','"'):k==2?m[3].replace(/\$/g,''):k==3?m[4].toUpperCase():m[5]])}return o}
 function parse(s){const t=tok(s);let i=0;const is=v=>t[i]&&t[i][0]=='o'&&t[i][1]==v,ex=v=>{if(!is(v))throw 0;i++};
 const bn=(nx,ops)=>()=>{let a=nx();while(t[i]&&t[i][0]=='o'&&ops.includes(t[i][1])){const o=t[i++][1];a=['b',o,a,nx()]}return a};
 const prim=()=>{const x=t[i++];if(!x)throw 0;if(x[0]=='n'||x[0]=='s')return['l',x[1]];if(x[0]=='r'){const p=x[1].split(':'),A=cc(p[0]);if(p.length==1)return['r',A[0],A[1]];const B=cc(p[1]);return['g',Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.max(A[0],B[0]),Math.max(A[1],B[1])]}if(x[0]=='w'){if(is('(')){i++;const a=[];while(!is(')')){a.push(cmp());if(!is(','))break;i++}ex(')');return['f',x[1],a]}if(x[1]=='TRUE'||x[1]=='FALSE')return['l',x[1]=='TRUE'];return['n',x[1]]}if(x[1]=='('){const e=cmp();ex(')');return e}throw 0};
