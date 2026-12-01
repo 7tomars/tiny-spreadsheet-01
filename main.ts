@@ -1,20 +1,20 @@
-import{mkdirSync,readdirSync,readFileSync,writeFileSync}from'node:fs';
+import F from'node:fs';
 const I=process.env.MAKEFUN_INPUT_DIR||'/input',O=process.env.MAKEFUN_OUTPUT_DIR||'/output';
 const V='#VALUE!',D='#DIV/0!',N='#N/A',R='#REF!',U='#NUM!',H='#NAME?',C='#CIRC!';
-const er=c=>({e:c}),isE=v=>v&&typeof v=='object'&&v.e!==undefined,fin=x=>Number.isFinite(x)?x:er(U);
+const er=c=>({e:c}),isE=v=>v&&typeof v=='object'&&v.e!==undefined,fin=x=>isFinite(x)?x:er(U);
 const NT=/^\s*([+-]?\d+(?:\.\d+)?)\s*(%?)\s*$/;
 const toN=v=>{if(typeof v=='number')return v;if(v===null)return 0;if(isE(v))return v;if(typeof v=='boolean')return v?1:0;const m=NT.exec(v);return m?m[2]?+m[1]/100:+m[1]:er(V)};
-const nTx=n=>n===0?'0':String(+n.toPrecision(15));
+const nTx=n=>n===0?'0':''+ +n.toPrecision(15);
 const toT=v=>typeof v=='string'?v:v===null?'':isE(v)?v:typeof v=='boolean'?(v?'TRUE':'FALSE'):nTx(v);
 const toB=v=>{if(typeof v=='boolean')return v;if(isE(v))return v;if(v===null)return false;if(typeof v=='number')return v!==0;return{TRUE:true,FALSE:false}[v.toUpperCase()]??er(V)};
 const rk=v=>typeof v=='number'?0:typeof v=='string'?1:2;
 const nz=(v,t)=>v===null?(typeof t=='number'?0:typeof t=='string'?'':false):v;
 const ord=(a,b)=>{a=nz(a,b);b=nz(b,a);const x=rk(a),y=rk(b);if(x!==y)return x<y?-1:1;if(x==1){a=a.toLowerCase();b=b.toLowerCase()}return a<b?-1:a>b?1:0};
 const EP=Date.UTC(1899,11,30);
-const fmt=v=>isE(v)?v.e:typeof v=='boolean'?(v?'TRUE':'FALSE'):typeof v=='string'?JSON.stringify(v):String(v===0?0:v);
+const fmt=v=>isE(v)?v.e:typeof v=='boolean'?(v?'TRUE':'FALSE'):typeof v=='string'?JSON.stringify(v):''+v;
 const constOf=s=>s[0]=="'"?s.slice(1):s=='TRUE'?true:s=='FALSE'?false:/^-?\d+(\.\d+)?$/.test(s)?+s:s;
 const TR=/\s*(?:(\d+(?:\.\d+)?)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?)|([A-Za-z_][A-Za-z0-9_.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
-const cc=s=>[s.charCodeAt(0)-64,+s.slice(1)];
+const cc=s=>[s.charCodeAt()-64,+s.slice(1)];
 function tok(s){const o=[];let a=0;s=s.trimEnd();while(a<s.length){TR.lastIndex=a;const m=TR.exec(s);if(!m)throw 0;a=TR.lastIndex;const k=m[1]!==undefined?0:m[2]!==undefined?1:m[3]!==undefined?2:m[4]!==undefined?3:4;o.push(['nsrwo'[k],k==0?+m[1]:k==1?m[2].slice(1,-1).replaceAll('""','"'):k==2?m[3].replaceAll('$',''):k==3?m[4].toUpperCase():m[5]])}return o}
 function parse(s){const t=tok(s);let i=0;const is=v=>t[i]&&t[i][0]=='o'&&t[i][1]==v,ex=v=>{if(!is(v))throw 0;i++};
 const bn=(nx,ops)=>()=>{let a=nx();while(t[i]&&t[i][0]=='o'&&ops.includes(t[i][1])){const o=t[i++][1];a=['b',o,a,nx()]}return a};
@@ -53,4 +53,4 @@ const bn=(op,a,b)=>{if(op=='&'){const s=toT(a);if(isE(s))return s;const t=toT(b)
 const evl=n=>{switch(n[0]){case 'l':return n[1];case 'r':return val(n[1],n[2]);case 'g':return er(V);case 'n':return er(H);case 'u':{const v=evl(n[2]);if(n[1]=='+')return v;const x=toN(v);return isE(x)?x:x===0?0:-x}case 'p':{const x=toN(evl(n[1]));return isE(x)?x:x/100}case 'f':return FN[n[1]]?FN[n[1]](n[2]):er(H);case 'b':return bn(n[1],evl(n[2]),evl(n[3]))}throw 0};
 return[...at.values()].filter(x=>x.f).map(x=>x.ref+'\t'+fmt(val(x.c,x.r))+'\n').join('');
 }
-for(const d of readdirSync(I).sort()){const txt=readFileSync(I+'/'+d+'/workbook.txt','utf8'),cells=[];for(const ln of txt.split('\n')){if(!ln)continue;const t=ln.indexOf('\t');cells.push({ref:ln.slice(0,t),c:ln.charCodeAt(0)-64,r:+ln.slice(1,t),content:ln.slice(t+1)})}mkdirSync(O+'/'+d,{recursive:true});writeFileSync(O+'/'+d+'/values.txt',run(cells))}
+for(const d of F.readdirSync(I).sort()){const txt=F.readFileSync(I+'/'+d+'/workbook.txt','utf8'),cells=[];for(const ln of txt.split('\n')){if(!ln)continue;const t=ln.indexOf('\t');cells.push({ref:ln.slice(0,t),c:ln.charCodeAt()-64,r:+ln.slice(1,t),content:ln.slice(t+1)})}F.mkdirSync(O+'/'+d,{recursive:true});F.writeFileSync(O+'/'+d+'/values.txt',run(cells))}
